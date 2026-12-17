@@ -1,0 +1,1 @@
+{"description":"تاكسي العريش — تطبيق ويب يربط سواقين التاكسي الأبيض بالركاب في العريش","engines":{"node":">=22.5"},"main":"server.js","name":"arish-taxi","scripts":{"start":"node server.js"},"version":"1.0.0"}
