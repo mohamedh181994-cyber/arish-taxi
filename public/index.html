@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f5b301">
+<title>تاكسي العريش</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<style>
+  *{box-sizing:border-box;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif}
+  body{margin:0;background:#fff8e6;color:#1a1a1a}
+  header{background:#f5b301;padding:14px;text-align:center;position:sticky;top:0;z-index:5}
+  header h1{margin:0;font-size:26px}
+  header p{margin:2px 0 0;font-size:14px}
+  nav{display:flex;gap:8px;padding:10px;max-width:560px;margin:auto}
+  nav button{flex:1;padding:14px;font-size:18px;font-weight:700;border:2px solid #f5b301;background:#fff;border-radius:14px;cursor:pointer}
+  nav button.on{background:#1a1a1a;color:#f5b301;border-color:#1a1a1a}
+  main{max-width:560px;margin:auto;padding:0 14px 40px}
+  .card{background:#fff;border-radius:18px;padding:18px;margin:12px 0;box-shadow:0 2px 10px rgba(0,0,0,.08)}
+  label{display:block;font-weight:700;margin:14px 0 6px;font-size:16px}
+  input,select{width:100%;padding:15px;font-size:18px;border:2px solid #ddd;border-radius:12px;background:#fff}
+  input:focus,select:focus{outline:none;border-color:#f5b301}
+  .big{width:100%;padding:20px;font-size:22px;font-weight:800;border:none;border-radius:16px;background:#f5b301;color:#1a1a1a;cursor:pointer;margin-top:18px}
+  .big:active{transform:scale(.99)}
+  .big.dark{background:#1a1a1a;color:#f5b301}
+  .big.green{background:#1e9e4a;color:#fff}
+  .big.red{background:#d33;color:#fff}
+  .big:disabled{opacity:.5}
+  .small{width:auto;padding:10px 16px;font-size:15px;margin-top:8px}
+  .fare{text-align:center;font-size:17px;margin-top:12px}
+  .fare b{font-size:22px}
+  .err{background:#ffe3e3;color:#a00;padding:12px;border-radius:12px;margin-top:12px;font-weight:700;display:none}
+  .ok{background:#e2f6e8;color:#0a6b2d;padding:12px;border-radius:12px;margin-top:12px;font-weight:700;display:none}
+  .hidden{display:none!important}
+  .req{border:2px solid #f5b301;border-radius:14px;padding:14px;margin:10px 0}
+  .req .route{font-size:19px;font-weight:800}
+  .muted{color:#666;font-size:14px}
+  .driverbox{text-align:center}
+  .driverbox .name{font-size:26px;font-weight:800}
+  .driverbox .plate{font-size:22px;background:#1a1a1a;color:#f5b301;display:inline-block;padding:6px 20px;border-radius:10px;margin:8px 0;font-weight:800}
+  .callrow{display:flex;gap:10px;margin-top:14px}
+  .callrow a{flex:1;text-align:center;padding:17px;font-size:19px;font-weight:800;border-radius:14px;text-decoration:none}
+  .call{background:#1e9e4a;color:#fff}
+  .wa{background:#25d366;color:#fff}
+  .pulse{animation:pulse 1.2s infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.45}}
+  .toggle{display:flex;align-items:center;justify-content:space-between;font-size:19px;font-weight:800}
+  .switch{width:70px;height:38px;border-radius:20px;background:#ccc;border:none;position:relative;cursor:pointer;flex:none}
+  .switch::after{content:'';position:absolute;top:4px;inset-inline-start:4px;width:30px;height:30px;border-radius:50%;background:#fff;transition:.2s}
+  .switch.on{background:#1e9e4a}
+  .switch.on::after{transform:translateX(-32px)}
+  .credits{font-size:20px;font-weight:800;text-align:center}
+  .credits b{font-size:34px;color:#b97f00}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  td,th{padding:8px 4px;border-bottom:1px solid #eee;text-align:right}
+  .stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .stat{background:#fff8e6;border-radius:14px;padding:14px;text-align:center}
+  .stat b{font-size:26px;display:block}
+  .link{background:none;border:none;color:#666;text-decoration:underline;cursor:pointer;font-size:14px;padding:8px}
+  .center{text-align:center}
+</style>
+</head>
+<body>
+<header>
+  <h1>🚕 تاكسي العريش</h1>
+  <p>أجرة ثابتة 30 جنيه داخل البلد — كاش للسواق</p>
+</header>
+<nav>
+  <button id="tab-passenger" class="on" onclick="showTab('passenger')">أنا راكب</button>
+  <button id="tab-driver" onclick="showTab('driver')">أنا سواق</button>
+</nav>
+<main>
+
+<!-- ============ الراكب ============ -->
+<section id="view-passenger">
+  <div class="card" id="passenger-form">
+    <label>رقم موبايلك</label>
+    <input id="p-phone" type="tel" inputmode="numeric" placeholder="01xxxxxxxxx" autocomplete="tel">
+    <label>اسمك (اختياري)</label>
+    <input id="p-name" type="text" placeholder="اسمك">
+    <label>انت واقف فين؟</label>
+    <select id="p-zone"></select>
+    <button class="big small" style="background:#eee" onclick="useGPS()">📍 حدّد مكاني تلقائيًا</button>
+    <label>علامة قريبة منك (اختياري)</label>
+    <input id="p-pickup" type="text" placeholder="مثال: قدام صيدلية... / عند الموقف">
+    <label>رايح فين؟</label>
+    <input id="p-dest" type="text" placeholder="اكتب وجهتك">
+    <label style="font-weight:400"><input type="checkbox" id="p-out" style="width:auto"> المشوار برّه البلد (السعر بالاتفاق مع السواق)</label>
+    <div class="fare" id="p-fare">الأجرة: <b>30 جنيه</b> كاش</div>
+    <button class="big" id="p-order" onclick="orderTaxi()">اطلب تاكسي 🚕</button>
+    <div class="err" id="p-err"></div>
+  </div>
+
+  <div class="card hidden center" id="passenger-waiting">
+    <div class="pulse" style="font-size:52px">🚕</div>
+    <h2>بندور على أقرب سواق ليك…</h2>
+    <p class="muted" id="p-wait-info"></p>
+    <p>خليك ماسك موبايلك، السواق هيكلمك أول ما يقبل.</p>
+    <button class="big red" onclick="cancelRide()">إلغاء الطلب</button>
+  </div>
+
+  <div class="card hidden driverbox" id="passenger-driver">
+    <h2>✅ السواق جايلك</h2>
+    <div class="name" id="d-name"></div>
+    <div class="plate" id="d-plate"></div>
+    <div class="fare" id="d-fare"></div>
+    <div class="callrow">
+      <a class="call" id="d-call" href="#">📞 اتصال</a>
+      <a class="wa" id="d-wa" href="#" target="_blank" rel="noopener">واتساب</a>
+    </div>
+    <button class="big dark" onclick="resetPassenger()">طلب جديد</button>
+  </div>
+</section>
+
+<!-- ============ السواق ============ -->
+<section id="view-driver" class="hidden">
+  <div class="card" id="driver-auth">
+    <h2 class="center">دخول السواقين</h2>
+    <div id="driver-login">
+      <label>رقم الموبايل</label>
+      <input id="dr-phone" type="tel" inputmode="numeric" placeholder="01xxxxxxxxx">
+      <label>الرقم السري</label>
+      <input id="dr-pin" type="password" inputmode="numeric" placeholder="••••">
+      <button class="big" onclick="driverLogin()">تسجيل دخول</button>
+      <div class="center"><button class="link" onclick="toggleDriverAuth(true)">أول مرة؟ سجّل مجانًا وخد 20 رحلة تجريبية</button></div>
+    </div>
+    <div id="driver-register" class="hidden">
+      <label>اسمك</label>
+      <input id="rg-name" type="text" placeholder="الاسم">
+      <label>رقم الموبايل</label>
+      <input id="rg-phone" type="tel" inputmode="numeric" placeholder="01xxxxxxxxx">
+      <label>نمرة العربية</label>
+      <input id="rg-plate" type="text" placeholder="مثال: س ي ط 1234">
+      <label>منطقتك الأساسية</label>
+      <select id="rg-zone"></select>
+      <label>رقم سري (4 لـ 6 أرقام)</label>
+      <input id="rg-pin" type="password" inputmode="numeric" placeholder="••••">
+      <button class="big green" onclick="driverRegister()">سجّل مجانًا</button>
+      <div class="center"><button class="link" onclick="toggleDriverAuth(false)">عندي حساب، تسجيل دخول</button></div>
+    </div>
+    <div class="err" id="dr-err"></div>
+  </div>
+
+  <div id="driver-panel" class="hidden">
+    <div class="card">
+      <div class="toggle"><span id="dr-hello"></span>
+        <button class="switch" id="dr-avail" onclick="toggleAvail()" aria-label="متاح"></button>
+      </div>
+      <p class="muted" id="dr-avail-label"></p>
+      <label>منطقتك دلوقتي</label>
+      <select id="dr-zone" onchange="saveDriverZone()"></select>
+      <div class="credits">رصيد رحلاتك: <b id="dr-credits">0</b> رحلة</div>
+      <p class="muted center">بيتخصم جنيه واحد عن كل راكب تقبله. للشحن كلّم الإدارة.</p>
+      <div class="center"><button class="link" onclick="driverLogout()">تسجيل خروج</button></div>
+    </div>
+    <div class="card hidden" id="dr-active"></div>
+    <div class="card">
+      <h2>طلبات واردة</h2>
+      <div id="dr-requests"><p class="muted">مفيش طلبات دلوقتي… خليك متاح وهنبّهك أول ما ييجي طلب.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ الإدارة ============ -->
+<section id="view-admin" class="hidden">
+  <div class="card" id="admin-login">
+    <h2 class="center">الإدارة</h2>
+    <label>كلمة السر</label>
+    <input id="ad-pass" type="password" placeholder="••••••••">
+    <button class="big dark" onclick="adminLogin()">دخول</button>
+    <div class="err" id="ad-err"></div>
+  </div>
+  <div id="admin-panel" class="hidden">
+    <div class="card"><h2>إحصائيات</h2><div class="stats" id="ad-stats"></div></div>
+    <div class="card">
+      <h2>بحث</h2>
+      <input id="ad-q" type="text" placeholder="اسم / رقم موبايل / نمرة عربية" oninput="loadAdmin()">
+    </div>
+    <div class="card"><h2>السواقين</h2><div id="ad-drivers"></div></div>
+    <div class="card"><h2>الركاب</h2><div id="ad-passengers"></div></div>
+    <div class="card"><h2>آخر الرحلات</h2><div id="ad-rides"></div></div>
+    <div class="card"><h2>آخر المعاملات</h2><div id="ad-tx"></div></div>
+    <div class="center"><button class="link" onclick="adminLogout()">تسجيل خروج الإدارة</button></div>
+  </div>
+</section>
+
+<div class="center" style="margin-top:20px">
+  <button class="link" onclick="showTab('admin')">الإدارة</button>
+</div>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const store = {
+  get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
+  set(k, v) { localStorage.setItem(k, JSON.stringify(v)); },
+  del(k) { localStorage.removeItem(k); },
+};
+let ZONES = [];
+// إحداثيات تقريبية لمناطق العريش عشان نحدد أقرب منطقة من الـ GPS
+const ZONE_COORDS = {
+  'وسط البلد': [31.132, 33.803], 'المساعيد': [31.118, 33.772], 'الريسة': [31.140, 33.820],
+  'ضاحية السلام': [31.105, 33.790], 'أبي صقل': [31.125, 33.755], 'عاطف السادات': [31.115, 33.815],
+  'الميناء': [31.145, 33.795], 'الجامعة': [31.100, 33.830], 'الصفا': [31.108, 33.765], 'الكرامة': [31.120, 33.825],
+};
+
+async function api(path, opts = {}) {
+  const headers = { 'Content-Type': 'application/json' };
+  if (opts.token) headers.Authorization = 'Bearer ' + opts.token;
+  const r = await fetch(path, { method: opts.method || 'GET', headers, body: opts.body ? JSON.stringify(opts.body) : undefined });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data.error || 'حصل خطأ، حاول تاني');
+  return data;
+}
+function showErr(id, msg) { const e = $(id); e.textContent = msg; e.style.display = msg ? 'block' : 'none'; }
+function beep() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    [0, 0.25, 0.5].forEach((t) => {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.connect(g); g.connect(ctx.destination); o.frequency.value = 880;
+      g.gain.setValueAtTime(0.25, ctx.currentTime + t);
+      g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + t + 0.22);
+      o.start(ctx.currentTime + t); o.stop(ctx.currentTime + t + 0.22);
+    });
+  } catch {}
+  if (navigator.vibrate) navigator.vibrate([200, 100, 200, 100, 300]);
+}
+function showTab(tab) {
+  ['passenger', 'driver', 'admin'].forEach((t) => {
+    $('view-' + t).classList.toggle('hidden', t !== tab);
+    const b = $('tab-' + t); if (b) b.classList.toggle('on', t === tab);
+  });
+  if (tab === 'driver') refreshDriver();
+  if (tab === 'admin' && store.get('adminToken')) loadAdmin();
+}
+function fillZones(sel, value) {
+  sel.innerHTML = ZONES.map((z) => `<option ${z === value ? 'selected' : ''}>${z}</option>`).join('');
+}
+
+// ---------- الراكب ----------
+let rideTimer = null, currentRideId = null;
+function useGPS() {
+  if (!navigator.geolocation) return showErr('p-err', 'موبايلك مش بيدعم تحديد الموقع، اختار المنطقة بنفسك');
+  navigator.geolocation.getCurrentPosition((pos) => {
+    const { latitude, longitude } = pos.coords;
+    let best = null, bestD = 1e9;
+    for (const [zone, [la, lo]] of Object.entries(ZONE_COORDS)) {
+      const d = (la - latitude) ** 2 + (lo - longitude) ** 2;
+      if (d < bestD) { bestD = d; best = zone; }
+    }
+    if (best) { $('p-zone').value = best; showErr('p-err', ''); }
+  }, () => showErr('p-err', 'ما قدرناش نحدد موقعك، اختار المنطقة بنفسك'), { timeout: 8000 });
+}
+async function orderTaxi() {
+  showErr('p-err', '');
+  const body = {
+    phone: $('p-phone').value.trim(), name: $('p-name').value.trim(),
+    zone: $('p-zone').value, pickup_text: $('p-pickup').value.trim(),
+    destination: $('p-dest').value.trim(), out_of_town: $('p-out').checked,
+  };
+  $('p-order').disabled = true;
+  try {
+    const r = await api('/api/ride', { method: 'POST', body });
+    store.set('passenger', body);
+    currentRideId = r.ride_id;
+    $('passenger-form').classList.add('hidden');
+    $('passenger-driver').classList.add('hidden');
+    $('passenger-waiting').classList.remove('hidden');
+    $('p-wait-info').textContent = r.drivers_in_zone > 0
+      ? `في ${r.drivers_in_zone} سواق متاح في منطقتك دلوقتي`
+      : 'الطلب وصل للسواقين المتاحين';
+    pollRide(body.phone);
+  } catch (e) { showErr('p-err', e.message); }
+  $('p-order').disabled = false;
+}
+function pollRide(phone) {
+  clearInterval(rideTimer);
+  rideTimer = setInterval(async () => {
+    try {
+      const r = await api(`/api/ride/${currentRideId}?phone=${encodeURIComponent(phone)}`);
+      if (r.status === 'accepted' || r.status === 'completed') {
+        clearInterval(rideTimer);
+        $('passenger-waiting').classList.add('hidden');
+        $('passenger-driver').classList.remove('hidden');
+        $('d-name').textContent = r.driver.name;
+        $('d-plate').textContent = r.driver.plate;
+        $('d-fare').innerHTML = r.out_of_town ? 'السعر بالاتفاق مع السواق' : 'الأجرة: <b>30 جنيه</b> كاش';
+        $('d-call').href = 'tel:' + r.driver.phone;
+        $('d-wa').href = 'https://wa.me/2' + r.driver.phone;
+        beep();
+      } else if (r.status === 'cancelled') {
+        clearInterval(rideTimer); resetPassenger();
+      }
+    } catch {}
+  }, 3000);
+}
+async function cancelRide() {
+  clearInterval(rideTimer);
+  try { await api(`/api/ride/${currentRideId}/cancel`, { method: 'POST', body: { phone: $('p-phone').value.trim() } }); } catch {}
+  resetPassenger();
+}
+function resetPassenger() {
+  clearInterval(rideTimer);
+  $('passenger-waiting').classList.add('hidden');
+  $('passenger-driver').classList.add('hidden');
+  $('passenger-form').classList.remove('hidden');
+}
+
+// ---------- السواق ----------
+let driverTimer = null, lastRequestIds = new Set();
+function toggleDriverAuth(register) {
+  $('driver-login').classList.toggle('hidden', register);
+  $('driver-register').classList.toggle('hidden', !register);
+  showErr('dr-err', '');
+}
+async function driverRegister() {
+  showErr('dr-err', '');
+  try {
+    const r = await api('/api/driver/register', { method: 'POST', body: {
+      name: $('rg-name').value.trim(), phone: $('rg-phone').value.trim(),
+      plate: $('rg-plate').value.trim(), zone: $('rg-zone').value, pin: $('rg-pin').value.trim(),
+    }});
+    store.set('driverToken', r.token);
+    refreshDriver();
+  } catch (e) { showErr('dr-err', e.message); }
+}
+async function driverLogin() {
+  showErr('dr-err', '');
+  try {
+    const r = await api('/api/driver/login', { method: 'POST', body: {
+      phone: $('dr-phone').value.trim(), pin: $('dr-pin').value.trim(),
+    }});
+    store.set('driverToken', r.token);
+    refreshDriver();
+  } catch (e) { showErr('dr-err', e.message); }
+}
+function driverLogout() {
+  store.del('driverToken'); clearInterval(driverTimer);
+  $('driver-panel').classList.add('hidden');
+  $('driver-auth').classList.remove('hidden');
+}
+async function refreshDriver() {
+  const token = store.get('driverToken');
+  if (!token) return;
+  try {
+    const r = await api('/api/driver/requests', { token });
+    $('driver-auth').classList.add('hidden');
+    $('driver-panel').classList.remove('hidden');
+    renderDriver(r);
+    clearInterval(driverTimer);
+    driverTimer = setInterval(async () => {
+      if ($('view-driver').classList.contains('hidden')) return;
+      try { renderDriver(await api('/api/driver/requests', { token: store.get('driverToken') })); } catch {}
+    }, 4000);
+  } catch { driverLogout(); }
+}
+function renderDriver(r) {
+  const d = r.driver;
+  $('dr-hello').textContent = 'أهلًا يا ' + d.name;
+  $('dr-avail').classList.toggle('on', d.available);
+  $('dr-avail-label').textContent = d.available ? 'انت متاح وبتستقبل طلبات ✅' : 'انت غير متاح — فعّل الزر عشان تستقبل طلبات';
+  if ($('dr-zone').value !== d.zone) $('dr-zone').value = d.zone;
+  $('dr-credits').textContent = d.credits;
+  // الرحلة الجارية
+  const a = r.active_ride;
+  $('dr-active').classList.toggle('hidden', !a);
+  if (a) {
+    $('dr-active').innerHTML = `<h2>رحلتك الجارية</h2>
+      <p class="route" style="font-size:19px;font-weight:800">${a.pickup_zone} ← ${a.destination}</p>
+      ${a.pickup_text ? `<p>العلامة: ${a.pickup_text}</p>` : ''}
+      <p>الراكب: ${a.passenger_name || ''} — ${a.out_of_town ? 'السعر بالاتفاق' : 'الأجرة 30 جنيه كاش'}</p>
+      <div class="callrow"><a class="call" href="tel:${a.passenger_phone}">📞 كلّم الراكب</a>
+      <a class="wa" href="https://wa.me/2${a.passenger_phone}" target="_blank" rel="noopener">واتساب</a></div>
+      <button class="big green" onclick="completeRide(${a.id})">خلصت الرحلة ✅</button>`;
+  }
+  // الطلبات الواردة
+  const box = $('dr-requests');
+  if (!r.requests.length) {
+    box.innerHTML = '<p class="muted">مفيش طلبات دلوقتي… خليك متاح وهنبّهك أول ما ييجي طلب.</p>';
+  } else {
+    box.innerHTML = r.requests.map((q) => `<div class="req">
+      <div class="route">${q.pickup_zone} ← ${q.destination}</div>
+      ${q.pickup_text ? `<div>العلامة: ${q.pickup_text}</div>` : ''}
+      <div class="muted">${q.same_zone ? '📍 في منطقتك' : 'منطقة تانية'} • مستني من ${q.waiting_seconds} ثانية • ${q.out_of_town ? 'برّه البلد، السعر بالاتفاق' : '30 جنيه كاش'}</div>
+      <button class="big green" onclick="acceptRide(${q.id})">اقبل الرحلة</button>
+    </div>`).join('');
+    const ids = new Set(r.requests.map((q) => q.id));
+    if ([...ids].some((id) => !lastRequestIds.has(id)) && lastRequestIds.size) beep();
+    lastRequestIds = ids;
+  }
+}
+async function toggleAvail() {
+  const on = !$('dr-avail').classList.contains('on');
+  try {
+    await api('/api/driver/availability', { method: 'POST', token: store.get('driverToken'), body: { available: on, zone: $('dr-zone').value } });
+    refreshDriver();
+  } catch (e) { alert(e.message); }
+}
+async function saveDriverZone() {
+  try {
+    await api('/api/driver/availability', { method: 'POST', token: store.get('driverToken'),
+      body: { available: $('dr-avail').classList.contains('on'), zone: $('dr-zone').value } });
+  } catch {}
+}
+async function acceptRide(id) {
+  try {
+    await api('/api/driver/accept/' + id, { method: 'POST', token: store.get('driverToken'), body: {} });
+    beep(); refreshDriver();
+  } catch (e) { alert(e.message); refreshDriver(); }
+}
+async function completeRide(id) {
+  try { await api('/api/driver/complete/' + id, { method: 'POST', token: store.get('driverToken'), body: {} }); } catch {}
+  refreshDriver();
+}
+
+// ---------- الإدارة ----------
+async function adminLogin() {
+  showErr('ad-err', '');
+  try {
+    const r = await api('/api/admin/login', { method: 'POST', body: { password: $('ad-pass').value } });
+    store.set('adminToken', r.token);
+    loadAdmin();
+  } catch (e) { showErr('ad-err', e.message); }
+}
+function adminLogout() {
+  store.del('adminToken');
+  $('admin-panel').classList.add('hidden');
+  $('admin-login').classList.remove('hidden');
+}
+const STATUS_AR = { pending: 'مستني سواق', accepted: 'اتقبلت', completed: 'خلصت', cancelled: 'اتلغت' };
+async function loadAdmin() {
+  const token = store.get('adminToken');
+  if (!token) return;
+  try {
+    const r = await api('/api/admin/overview?q=' + encodeURIComponent($('ad-q').value.trim()), { token });
+    $('admin-login').classList.add('hidden');
+    $('admin-panel').classList.remove('hidden');
+    const s = r.stats;
+    $('ad-stats').innerHTML = [
+      ['سواقين', s.drivers], ['متاحين دلوقتي', s.drivers_available],
+      ['ركاب', s.passengers], ['رحلات آخر 24 ساعة', s.rides_today],
+      ['إجمالي الرحلات', s.rides_total], ['دخل الشحن (جنيه)', s.income_total],
+      ['جنيهات اتخصمت', s.fees_collected],
+    ].map(([k, v]) => `<div class="stat"><b>${v}</b>${k}</div>`).join('');
+    $('ad-drivers').innerHTML = r.drivers.length ? `<table><tr><th>الاسم</th><th>الموبايل</th><th>النمرة</th><th>المنطقة</th><th>الرصيد</th><th>رحلات</th><th>شحن</th></tr>
+      ${r.drivers.map((d) => `<tr><td>${d.name}${d.available ? ' 🟢' : ''}</td><td dir="ltr">${d.phone}</td><td>${d.plate}</td><td>${d.zone}</td>
+        <td><b>${d.credits}</b></td><td>${d.rides_count}</td>
+        <td><button class="big small" style="margin:0" onclick="topup(${d.id},'${d.name.replace(/'/g, '')}')">اشحن</button></td></tr>`).join('')}</table>`
+      : '<p class="muted">مفيش سواقين لسه</p>';
+    $('ad-passengers').innerHTML = r.passengers.length ? `<table><tr><th>الاسم</th><th>الموبايل</th><th>طلبات</th></tr>
+      ${r.passengers.map((p) => `<tr><td>${p.name || '—'}</td><td dir="ltr">${p.phone}</td><td>${p.rides_count}</td></tr>`).join('')}</table>`
+      : '<p class="muted">مفيش ركاب لسه</p>';
+    $('ad-rides').innerHTML = r.rides.length ? `<table><tr><th>#</th><th>من ← إلى</th><th>الراكب</th><th>السواق</th><th>الحالة</th></tr>
+      ${r.rides.map((x) => `<tr><td>${x.id}</td><td>${x.pickup_zone} ← ${x.destination}</td><td dir="ltr">${x.passenger_phone}</td>
+        <td>${x.driver_name || '—'}</td><td>${STATUS_AR[x.status] || x.status}</td></tr>`).join('')}</table>`
+      : '<p class="muted">مفيش رحلات لسه</p>';
+    $('ad-tx').innerHTML = r.tx.length ? `<table><tr><th>السواق</th><th>المبلغ</th><th>النوع</th><th>ملاحظة</th></tr>
+      ${r.tx.map((x) => `<tr><td>${x.driver_name}</td><td>${x.amount > 0 ? '+' : ''}${x.amount}</td>
+        <td>${{ trial: 'تجريبي', topup: 'شحن', ride_fee: 'جنيه رحلة' }[x.type] || x.type}</td><td>${x.note || ''}</td></tr>`).join('')}</table>`
+      : '<p class="muted">مفيش معاملات لسه</p>';
+  } catch (e) { if (!store.get('adminToken')) showErr('ad-err', e.message); }
+}
+async function topup(driverId, name) {
+  const amount = prompt(`اشحن كام رحلة للسواق ${name}؟ (50 جنيه = 50 رحلة)`, '50');
+  if (!amount) return;
+  try {
+    await api('/api/admin/topup', { method: 'POST', token: store.get('adminToken'), body: { driver_id: driverId, amount: Number(amount) } });
+    loadAdmin();
+  } catch (e) { alert(e.message); }
+}
+
+// ---------- بدء التشغيل ----------
+(async function init() {
+  try { ZONES = (await api('/api/zones')).zones; } catch { ZONES = Object.keys(ZONE_COORDS); }
+  const saved = store.get('passenger', {});
+  fillZones($('p-zone'), saved.zone);
+  fillZones($('rg-zone'));
+  fillZones($('dr-zone'));
+  if (saved.phone) $('p-phone').value = saved.phone;
+  if (saved.name) $('p-name').value = saved.name;
+  if (saved.pickup_text) $('p-pickup').value = saved.pickup_text;
+  if (saved.destination) $('p-dest').value = saved.destination;
+  $('p-out').addEventListener('change', () => {
+    $('p-fare').innerHTML = $('p-out').checked ? 'السعر بالاتفاق مع السواق حسب المشوار' : 'الأجرة: <b>30 جنيه</b> كاش';
+  });
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+})();
+</script>
+</body>
+</html>
